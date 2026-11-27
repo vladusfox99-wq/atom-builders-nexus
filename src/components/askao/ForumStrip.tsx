@@ -1,26 +1,24 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import "./forum-strip.css";
 
 const ForumStrip = () => (
-  <aside className="askao-forum-strip" aria-label="Анонс III Финансово-промышленного форума" lang="ru">
+  <aside className="askao-forum-strip" aria-label="Итоги III Финансово-промышленного форума" lang="ru">
     <div className="container askao-forum-strip__inner">
       <div className="askao-forum-strip__date">
         <time dateTime="2026-11-25">25 ноября 2026</time>
         <span className="askao-forum-strip__place">Москва · НИУ МГСУ</span>
       </div>
       <div className="askao-forum-strip__title">
-        <h2>III Финансово-промышленный форум</h2>
-        <p>в сфере строительства</p>
+        <h2>Итоги III Финансово-промышленного форума</h2>
+        <p>В сфере строительства</p>
       </div>
-      <a
+      <Link
         className="askao-forum-strip__link"
-        href="https://promfinforum.ru/"
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="О форуме — открыть сайт promfinforum.ru в новой вкладке"
+        to="/news/itogi-finansovo-promyshlennogo-foruma-2026"
       >
-        О форуме <ArrowUpRight size={20} aria-hidden="true" />
-      </a>
+        Читать итоги <ArrowRight size={18} aria-hidden="true" />
+      </Link>
     </div>
   </aside>
 );

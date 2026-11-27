@@ -19,7 +19,12 @@ parser.add_argument("--host", required=True)
 parser.add_argument("--user", required=True)
 parser.add_argument("--backup", type=Path, required=True)
 parser.add_argument("--create", action="store_true", help="Create a new article route and add it to the live sitemap")
+parser.add_argument("--homepage-module", type=Path, help="Replacement module for the live homepage")
+parser.add_argument("--homepage-base", type=Path, help="Original live module used to prepare the replacement")
+parser.add_argument("--plan-only", action="store_true", help="Save the deployment manifest and backups without uploading")
 args = parser.parse_args()
+if bool(args.homepage_module) != bool(args.homepage_base):
+    parser.error("--homepage-module and --homepage-base must be supplied together")
 if not all(re.fullmatch(r"[a-z0-9-]+", value) for value in [args.slug, args.release]):
     raise ValueError("Only slug-safe identifiers are allowed")
 
@@ -29,6 +34,7 @@ record = json.loads(source.read_text(encoding="utf-8"))
 if record["slug"] != args.slug or not isinstance(record["content"], list):
     raise ValueError("Unexpected source record")
 news_key = "/assets/news-CLfDRxhV.js"
+homepage_key = "/assets/Index-C2XM2KV3.js"
 route_dirs = {"about", "clusters", "committees", "events", "frolov", "members", "news", "projects", "publications", "videos"}
 map_pattern = rb'<script type="importmap">(.*?)</script>'
 
@@ -144,12 +150,27 @@ const newsItems = (currentNews.some(item => item.slug === update.slug)
 export {{ newsItems as t }};
 '''.encode("utf-8")
 
+    homepage_previous = homepage_replacement = None
+    homepage_module = None
+    if args.homepage_module:
+        homepage_previous = mapping["imports"].get(homepage_key)
+        if not homepage_previous or homepage_previous.split("?", 1)[0] != homepage_key:
+            raise RuntimeError("Unexpected production homepage mapping")
+        if retrieve(homepage_key.lstrip("/")) != args.homepage_base.read_bytes():
+            raise RuntimeError("The live homepage module changed since preparation")
+        homepage_module = args.homepage_module.read_bytes()
+        homepage_replacement = "/assets/Index-" + args.release + "-" + digest(homepage_module)[:10] + ".js"
+
     def patch_document(original, name):
         def change_map(match):
             current = json.loads(match[1])
             if current["imports"].get(news_key) != previous:
                 raise RuntimeError("Inconsistent production mapping: " + name)
             current["imports"][news_key] = adapter_path
+            if homepage_replacement is not None:
+                if current["imports"].get(homepage_key) not in {None, homepage_previous}:
+                    raise RuntimeError("Inconsistent homepage mapping: " + name)
+                current["imports"][homepage_key] = homepage_replacement
             return b'<script type="importmap">' + json.dumps(current, separators=(",", ":")).encode() + b'</script>'
         if not re.search(map_pattern, original, re.S):
             raise RuntimeError("Missing production import map: " + name)
@@ -201,6 +222,8 @@ export {{ newsItems as t }};
             raise ValueError("Use an immutable image path under /uploads/news/")
         candidates.append((image_path.lstrip("/"), (root / "public" / image_path.lstrip("/")).read_bytes()))
     candidates.append((adapter_path.lstrip("/"), adapter))
+    if homepage_replacement is not None:
+        candidates.append((homepage_replacement.lstrip("/"), homepage_module))
     targets = html_files()
     target_route = f"news/{args.slug}/index.html"
     if "index.html" not in targets or "news/index.html" not in targets:
@@ -247,7 +270,12 @@ export {{ newsItems as t }};
         planned.write_bytes(desired)
         manifest.append({"path": name, "before": digest(original), "after": digest(desired)})
     manifest_file.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    (args.backup / "release.json").write_text(json.dumps({"slug": args.slug, "previous": previous, "adapter": adapter_path, "source_sha256": digest(payload.encode()), "main_module": main_module, "created_route": args.create}, indent=2), encoding="utf-8")
+    (args.backup / "release.json").write_text(json.dumps({"slug": args.slug, "previous": previous, "adapter": adapter_path, "source_sha256": digest(payload.encode()), "main_module": main_module, "created_route": args.create, "homepage": homepage_replacement}, indent=2), encoding="utf-8")
+
+if args.plan_only:
+    ftp.quit()
+    print("Deployment plan ready; changed files:", len(manifest))
+    raise SystemExit(0)
 
 for entry in manifest:
     if digest(retrieve(entry["path"])) not in {entry["before"], entry["after"]}:
@@ -261,7 +289,8 @@ for entry in manifest:
         continue
     if current != entry["before"]:
         raise RuntimeError("Production changed during upload: " + entry["path"])
-    ensure_parent(entry["path"])
+    if current is None:
+        ensure_parent(entry["path"])
     upload(entry["path"], data)
     if retrieve(entry["path"]) != data:
         raise RuntimeError("Upload mismatch: " + entry["path"])

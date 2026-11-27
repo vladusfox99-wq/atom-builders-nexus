@@ -2,11 +2,9 @@ import heroImg from "@/assets/hero-nuclear.webp";
 import ForumStrip from "./ForumStrip";
 
 const Hero = () => {
-  const showForum = Date.now() < Date.parse("2026-11-25T17:00:00+03:00");
-
   return (
-    <section className={`relative overflow-hidden pb-[clamp(64px,8vh,96px)] ${showForum ? "pt-[276px] md:pt-[252px]" : "pt-32"}`}>
-      {showForum && <ForumStrip />}
+    <section className="relative overflow-hidden pb-[clamp(64px,8vh,96px)] pt-[276px] md:pt-[252px]">
+      <ForumStrip />
       <div className="absolute inset-0">
         <img src={heroImg} alt="Строительство АЭС" width={1920} height={1080} className="w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-hero" />
@@ -15,7 +13,7 @@ const Hero = () => {
 
       <div className="absolute inset-0 bg-grid bg-grid-fade opacity-30" />
 
-      <div className={`absolute right-8 hidden md:flex flex-col items-end gap-2 text-xs font-mono text-muted-foreground ${showForum ? "top-[222px]" : "top-32"}`}>
+      <div className="absolute right-8 top-[222px] hidden md:flex flex-col items-end gap-2 text-xs font-mono text-muted-foreground">
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 bg-primary animate-pulse-glow" />
           <span>SYSTEM ONLINE · 2026</span>
