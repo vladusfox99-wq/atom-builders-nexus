@@ -13,6 +13,10 @@ const ForumStrip = () => (
         <h2>Итоги III Финансово-промышленного форума</h2>
         <p>В сфере строительства</p>
       </div>
+      <div className="askao-forum-strip__sponsor">
+        <span>Спонсор</span>
+        <img src="/sber-finforum-2026.png" alt="Сбер 185 — генеральный партнёр" width={644} height={150} />
+      </div>
       <Link
         className="askao-forum-strip__link"
         to="/news/itogi-finansovo-promyshlennogo-foruma-2026"

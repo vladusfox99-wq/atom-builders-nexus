@@ -3,7 +3,7 @@ import ForumStrip from "./ForumStrip";
 
 const Hero = () => {
   return (
-    <section className="relative overflow-hidden pb-[clamp(64px,8vh,96px)] pt-[276px] md:pt-[252px]">
+    <section className="relative overflow-hidden pb-[clamp(64px,8vh,96px)] pt-[348px] min-[375px]:pt-[308px] md:pt-[252px]">
       <ForumStrip />
       <div className="absolute inset-0">
         <img src={heroImg} alt="Строительство АЭС" width={1920} height={1080} className="w-full h-full object-cover" />
